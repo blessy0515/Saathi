@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a2e12">
+  <title>Saathi — बोलकर KYC अपडेट | Voice-first KYC for senior citizens</title>
+  <meta name="description" content="Saathi helps senior citizens in India update bank KYC just by speaking: voice-guided card photos, scanned PDF, auto-filled form, read-back confirmation.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <!-- OCR and PDF libraries, loaded from a public CDN. No API keys anywhere. -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+  <section id="splash">
+    <div class="logo">साथी</div>
+    <h1>Saathi</h1>
+    <p class="tag">बोलिए, और काम हो जाएगा।<br><span>Just speak, and it gets done.</span></p>
+    <p class="sub">बैंक KYC अपडेट — आधार और पैन की फोटो, स्कैन कॉपी, फ़ॉर्म भरना — सब बोलकर।</p>
+    <button id="start" class="start-btn">🎤 शुरू करें / Start</button>
+    <label class="demo-row"><input type="checkbox" id="demoToggle"> Demo mode <small>(नमूना कार्ड / sample cards, no camera needed)</small></label>
+    <p id="unsupported" class="warn" hidden>⚠️ इस ब्राउज़र में आवाज़ पहचान नहीं है। कृपया Android या कंप्यूटर पर <b>Google Chrome</b> में खोलें।<br>Voice recognition isn't available in this browser. Please open in Google Chrome.</p>
+    <p class="privacy">🔒 आपकी जानकारी सिर्फ़ इसी फ़ोन/ब्राउज़र में रहती है। Your documents never leave this device (only speech audio goes to the browser's speech service).</p>
+  </section>
+
+  <main id="app" hidden>
+    <header>
+      <div class="brand">साथी <span>Saathi</span></div>
+      <div class="tools">
+        <button id="muteBtn" aria-label="Mute">🔊</button>
+        <button id="langBtn">English</button>
+      </div>
+    </header>
+    <div class="progress"><div id="progress"></div></div>
+
+    <div class="talk">
+      <p id="prompt" aria-live="polite"></p>
+      <p id="heard"></p>
+    </div>
+
+    <div id="stage"></div>
+    <div id="fallback"></div>
+    <aside id="form"></aside>
+
+    <footer>
+      <button id="repeat" class="repeat">🔁 दोबारा बोलिए</button>
+      <button id="mic" aria-label="Microphone"><span class="mic-icon">🎤</span></button>
+      <div id="micLabel">बोलने के लिए दबाइए</div>
+    </footer>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
