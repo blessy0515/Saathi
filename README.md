@@ -10,13 +10,13 @@ Built for **India Runs on Voice** (Scaler × Wispr Flow) · Theme: **Everyday ac
 Many older Indians own a smartphone but can't manage small keyboards, English-only forms, and "upload a scanned copy" steps. Today they wait for their children, or hand their Aadhaar and PAN to a cyber café agent. Saathi replaces that helper: the user talks, in Hindi, English or Hinglish, and Saathi does the clicking.
 
 ## Try it
-**Live demo:** `<add your GitHub Pages / Vercel link here>` (open in **Google Chrome**, add `?demo` to the URL to use the sample cards)
+**Live demo:** https://blessy0515.github.io/Saathi/ (open in **Google Chrome**, add `?demo` to the URL to use the sample cards)
 
 Run locally. Nothing to install, **no API keys, no accounts, no `.env`**:
 
 ```bash
-git clone https://github.com/<you>/saathi.git
-cd saathi
+ git clone https://github.com/blessy0515/Saathi.git
+cd Saathi
 python3 -m http.server 8000      # or: npx serve .
 # open http://localhost:8000 in Google Chrome
 ```
