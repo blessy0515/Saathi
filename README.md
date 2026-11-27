@@ -12,7 +12,18 @@ Many older Indians own a smartphone but can't manage small keyboards, English-on
 ## Try it
 **Live demo:** https://blessy0515.github.io/Saathi/ (open in **Google Chrome**, add `?demo` to the URL to use the sample cards)
 
-Run locally. Nothing to install, **no API keys, no accounts, no `.env`**:
+**Run with Docker (one command):**
+
+```bash
+git clone https://github.com/blessy0515/Saathi.git
+cd Saathi
+docker compose up --build
+# open http://localhost:3000 in Google Chrome
+```
+
+No API keys, no accounts, and no `.env` file needed (`.env.example` is only there for completeness). The microphone and camera work on `http://localhost:3000`. Browsers block them on a plain-`http` IP address, so open it as `localhost` or use the live link.
+
+**Or run without Docker.** Nothing to install:
 
 ```bash
  git clone https://github.com/blessy0515/Saathi.git

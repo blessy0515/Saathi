@@ -1,0 +1,8 @@
+# Start Saathi with one command:  docker compose up --build
+# Then open http://localhost:3000 in Google Chrome.
+services:
+  saathi:
+    build: .
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
