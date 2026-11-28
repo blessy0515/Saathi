@@ -111,8 +111,8 @@ async function handleCommand(text) {
     case 'otp': await say(T().otpWarning, { remember: false }); return true;
     case 'repeat': return true;
     case 'help': await say(T().help, { remember: false }); return true;
-    case 'english': if (state.lang !== 'en') { state.lang = 'en'; syncLang(); await say(T().switched, { remember: false }); } return 'relang';
-    case 'hindi': if (state.lang !== 'hi') { state.lang = 'hi'; syncLang(); await say(T().switched, { remember: false }); } return 'relang';
+    case 'english': if (state.lang !== 'en') { state.lang = 'en'; syncLang(); await say(T().switched, { remember: false }); throw new Jump(state.stepIndex); } return true;
+    case 'hindi': if (state.lang !== 'hi') { state.lang = 'hi'; syncLang(); await say(T().switched, { remember: false }); throw new Jump(state.stepIndex); } return true;
     case 'back': throw new Jump(Math.max(0, state.stepIndex - 1));
     case 'restart': {
       const ans = await ask(() => T().restartAsk, P.yesNo, { yesNoButtons: true, commands: false });
@@ -148,6 +148,7 @@ async function ask(promptFn, parse, opts = {}) {
       } else { failures++; await say(T().noise, { remember: false }); }
       continue;
     }
+    if (res.text === '__relang__') throw new Jump(state.stepIndex); // header button switched language
     silences = 0; heard(res.text);
     if (commands) {
       const handled = await handleCommand(res.text);
@@ -248,21 +249,27 @@ const steps = {
   },
 
   async done() {
-    const ref = `KYC-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
-    const refSpoken = `K, Y, C, ${T().digits(ref.split('-')[2])}`;
-    stage(`<div class="success"><div class="tick">✓</div><div class="ref">${ref}</div>
-      <button class="big-btn yes" id="dl">⬇️ ${T().downloadPdf}</button>
-      <button class="big-btn" id="again">${T().startOver}</button></div>`);
-    $('dl').onclick = () => state.pdf?.save('KYC_Documents.pdf');
-    $('again').onclick = () => { resetData(); provide('__restart__', true); };
-    state.pdf?.save('KYC_Documents.pdf');
-    await say(T().done(refSpoken));
-    show(T().done(ref));
-    const r = await waitForTap();
-    if (r?.text === '__restart__') throw new Jump(0);
-    const res = r?.text ? r : await listenOnce();
-    if (res.text && (P.isKycIntent(res.text) || P.yesNo(res.text) === 'yes')) { resetData(); throw new Jump(0); }
-    throw new Jump(STEPS.length - 1);
+    // One reference number and one download per submission, however often this screen is redrawn.
+    if (!state.ref) { state.ref = `KYC-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`; state.pdf?.save('KYC_Documents.pdf'); }
+    const ref = state.ref;
+    const render = () => {
+      stage(`<div class="success"><div class="tick">✓</div><div class="ref">${ref}</div>
+        <button class="big-btn yes" id="dl">⬇️ ${T().downloadPdf}</button>
+        <button class="big-btn" id="again">${T().startOver}</button></div>`);
+      $('dl').onclick = () => state.pdf?.save('KYC_Documents.pdf');
+      $('again').onclick = () => provide('__restart__', true);
+    };
+    for (;;) {
+      render();
+      await say(T().done(`K, Y, C, ${T().digits(ref.split('-')[2])}`));
+      show(T().done(ref));
+      const r = await waitForTap();
+      if (r?.text === '__relang__') continue;            // language switched: say it again in the new language
+      if (r?.text === '__restart__') { resetData(); throw new Jump(0); }
+      const res = r?.text ? r : await listenOnce();
+      if (res.text === '__relang__') continue;
+      if (res.text && (P.isKycIntent(res.text) || P.yesNo(res.text) === 'yes')) { resetData(); throw new Jump(0); }
+    }
   },
 };
 
@@ -381,14 +388,14 @@ async function getPhoto(kind) {
 }
 
 // ---------------- Flow runner ----------------
-function resetData() { state.cards = {}; state.fields = {}; state.ocrNames = []; state.pdf = null; updateForm(); }
+function resetData() { state.cards = {}; state.fields = {}; state.ocrNames = []; state.pdf = null; state.ref = null; updateForm(); }
 
 async function run() {
   for (;;) {
     const name = STEPS[state.stepIndex];
     document.body.dataset.step = name;
     $('progress').style.width = `${(state.stepIndex / (STEPS.length - 1)) * 100}%`;
-    fallback([]); queued = null;
+    fallback([]); if (queued?.text !== '__relang__') queued = null;
     try {
       await steps[name]();
       state.stepIndex = Math.min(state.stepIndex + 1, STEPS.length - 1);
@@ -419,7 +426,12 @@ $('mic').onclick = () => {
   // Already listening: tapping again restarts listening.
 };
 $('repeat').onclick = () => { voice.stopListening(); if (lastPrompt) { show(lastPrompt); voice.speak(lastPrompt, T().speechLang); } };
-$('langBtn').onclick = () => { state.lang = state.lang === 'hi' ? 'en' : 'hi'; syncLang(); };
+$('langBtn').onclick = () => {
+  state.lang = state.lang === 'hi' ? 'en' : 'hi';
+  syncLang();
+  // Stop the old-language voice and redo the current step: screen, voice and listening all switch.
+  if (!$('app').hidden) provide('__relang__', true);
+};
 $('demoToggle').checked = state.demo;
 $('demoToggle').onchange = (e) => { state.demo = e.target.checked; };
 $('muteBtn').onclick = () => { voice.muted = !voice.muted; $('muteBtn').textContent = voice.muted ? '🔇' : '🔊'; if (voice.muted) voice.stopSpeaking(); };
