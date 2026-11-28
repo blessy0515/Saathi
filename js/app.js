@@ -77,11 +77,17 @@ async function say(text, { remember = true } = {}) {
 }
 
 // Resolves with text from a button press or a voice result, whichever comes first.
+// A press while Saathi is still talking is kept and used as soon as she would listen.
+let queued = null;
 function provide(text, fromButton = false) {
-  if (pending) { const r = pending; pending = null; voice.stopListening(); r({ text, confidence: 1, fromButton }); }
+  if (pending) { const r = pending; pending = null; tapWaiter = null; voice.stopListening(); r({ text, confidence: 1, fromButton }); return; }
+  queued = { text, confidence: 1, fromButton };
+  voice.stopSpeaking();
 }
+function takeQueued() { const q = queued; queued = null; return q; }
 
 function listenOnce() {
+  const q = takeQueued(); if (q) return Promise.resolve(q);
   return new Promise((resolve) => {
     pending = resolve;
     setMic('listening'); heard('');
@@ -94,6 +100,7 @@ function listenOnce() {
 
 // Wait (with no time limit) for the user to press the mic or a fallback button.
 function waitForTap() {
+  const q = takeQueued(); if (q) return Promise.resolve(q);
   return new Promise((resolve) => { pending = resolve; tapWaiter = resolve; setMic('idle'); });
 }
 let tapWaiter = null;
@@ -381,7 +388,7 @@ async function run() {
     const name = STEPS[state.stepIndex];
     document.body.dataset.step = name;
     $('progress').style.width = `${(state.stepIndex / (STEPS.length - 1)) * 100}%`;
-    fallback([]);
+    fallback([]); queued = null;
     try {
       await steps[name]();
       state.stepIndex = Math.min(state.stepIndex + 1, STEPS.length - 1);
@@ -406,7 +413,7 @@ function syncLang() {
 }
 
 $('mic').onclick = () => {
-  voice.stopSpeaking();
+  if (window.speechSynthesis?.speaking) { voice.stopSpeaking(); return; }
   if (tapWaiter && pending === tapWaiter) { tapWaiter = null; provide('', true); return; }
   if (!pending) return;
   // Already listening: tapping again restarts listening.
