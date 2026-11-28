@@ -254,8 +254,10 @@ const steps = {
     const ref = state.ref;
     const render = () => {
       stage(`<div class="success"><div class="tick">✓</div><div class="ref">${ref}</div>
-        <button class="big-btn yes" id="dl">⬇️ ${T().downloadPdf}</button>
+        <button class="big-btn yes" id="share">${T().shareFamily}</button>
+        <button class="big-btn" id="dl">⬇️ ${T().downloadPdf}</button>
         <button class="big-btn" id="again">${T().startOver}</button></div>`);
+      $('share').onclick = () => sharePdf(ref);
       $('dl').onclick = () => state.pdf?.save('KYC_Documents.pdf');
       $('again').onclick = () => provide('__restart__', true);
     };
@@ -268,10 +270,26 @@ const steps = {
       if (r?.text === '__restart__') { resetData(); throw new Jump(0); }
       const res = r?.text ? r : await listenOnce();
       if (res.text === '__relang__') continue;
+      // Sharing needs a tap (browsers only open the share sheet from a touch), so point to the button.
+      if (res.text && P.isShareIntent(res.text)) { await say(T().shareByTap, { remember: false }); continue; }
       if (res.text && (P.isKycIntent(res.text) || P.yesNo(res.text) === 'yes')) { resetData(); throw new Jump(0); }
     }
   },
 };
+
+// Share the masked PDF with family through the phone's share sheet (WhatsApp, SMS, email…).
+// Where the browser can't share files, download the PDF and open WhatsApp with a ready message.
+async function sharePdf(ref) {
+  if (!state.pdf) return;
+  const text = T().shareText(ref);
+  const file = new File([state.pdf.output('blob')], 'KYC_Documents.pdf', { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'KYC_Documents.pdf', text }); return; }
+    catch (e) { if (e.name === 'AbortError') return; } // user closed the share sheet
+  }
+  state.pdf.save('KYC_Documents.pdf');
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${T().shareAttachNote}`)}`, '_blank', 'noopener');
+}
 
 async function askName(prompt) {
   const name = await ask(() => prompt, (t) => (t.trim().length >= 2 ? t.trim() : null), { confirmLowConfidence: true, buttons: () => [{ input: 'text', label: T().fieldNames.name }] });

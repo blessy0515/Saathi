@@ -224,3 +224,8 @@ export function spokenPan(text) {
   const m = out.match(/[A-Z]{5}\d{4}[A-Z]/);
   return m ? m[0] : null;
 }
+
+// "Beta ko bhej do", "send it to my son", "भेज दो" → wants to share the documents.
+export function isShareIntent(text) {
+  return hasAny(text, ['bhejo', 'bhej do', 'bhej', 'send', 'share', 'whatsapp', 'bhejna hai', 'भेजो', 'भेज दो', 'भेज', 'भेजना है', 'शेयर', 'व्हाट्सएप']);
+}

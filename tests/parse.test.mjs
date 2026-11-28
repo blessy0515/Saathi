@@ -77,4 +77,9 @@ t('fuzzy name match', () => {
   assert.ok(P.similar('Sita Devi', 'Ramesh Kumar') < 0.5);
 });
 
+t('share intent', () => {
+  for (const x of ['beta ko bhej do', 'भेज दो', 'send it to my son', 'WhatsApp pe bhejo']) assert.ok(P.isShareIntent(x), x);
+  assert.ok(!P.isShareIntent('haan'));
+});
+
 console.log(`\n${passed} test groups passed`);
